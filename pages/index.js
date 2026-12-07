@@ -75,12 +75,12 @@ const PROJECTS = [
     description: "A phone-to-3D indoor reconstruction pipeline",
     delay: 400,
   },
-  {
-    name: "Tungsten",
-    href: "https://github.com/aaronkjin/tungsten",
-    description: "A compiler built from scratch with no libraries",
-    delay: 450,
-  },
+  // {
+  //   name: "Tungsten",
+  //   href: "https://github.com/aaronkjin/tungsten",
+  //   description: "A compiler built from scratch with no libraries",
+  //   delay: 450,
+  // },
   {
     name: "Flow",
     href: "https://github.com/aaronkjin/flow",
@@ -99,12 +99,12 @@ const PROJECTS = [
     description: "An AI video generator for viral TikToks",
     delay: 600,
   },
-  {
-    name: "Jaike",
-    href: "https://github.com/aaronkjin/jaike",
-    description: "A lecture-to-brainrot web app",
-    delay: 650,
-  },
+  // {
+  //   name: "Jaike",
+  //   href: "https://github.com/aaronkjin/jaike",
+  //   description: "A lecture-to-brainrot web app",
+  //   delay: 650,
+  // },
   {
     name: "Jonin",
     href: "https://github.com/aaronkjin/jonin",
@@ -276,7 +276,7 @@ const ProjectsSection = () => (
           <div className="flex-grow border-b border-black mt-2"></div>
         </div>
 
-        <div className="p-2 grid grid-cols-1 gap-4 tablet:grid-cols-2 tablet:grid-rows-5 tablet:grid-flow-col tablet:gap-x-8 tablet:gap-y-4">
+        <div className="p-2 grid grid-cols-1 gap-4 tablet:grid-cols-2 tablet:grid-rows-4 tablet:grid-flow-col tablet:gap-x-8 tablet:gap-y-4">
           {PROJECTS.map((project) => (
             <ProjectItem key={project.name} project={project} />
           ))}
