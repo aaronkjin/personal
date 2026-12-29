@@ -210,8 +210,8 @@ const IntroSection = () => (
         </h1>
       </FadeIn>
 
-      <div className="p-1 tablet:p-2 w-full">
-        <p className="text-sm tablet:text-base text-gray-500">
+      <div className="p-1 tablet:p-2 w-full text-sm tablet:text-base text-gray-500">
+        <p className="tablet:inline">
           <IntroWords
             text={INTRO_COPY.education}
             startDelay={INTRO_DELAYS.education}
@@ -246,17 +246,17 @@ const IntroSection = () => (
             className="inline-block"
           >
             .
-          </FadeIn>{" "}
-          <span className="hidden tablet:inline">
-            <IntroWords
-              text={INTRO_COPY.previousPlatform}
-              startDelay={INTRO_DELAYS.previousPlatform}
-            />{" "}
-            <IntroWords
-              text={INTRO_COPY.previousApple}
-              startDelay={INTRO_DELAYS.previousApple}
-            />
-          </span>
+          </FadeIn>
+        </p>{" "}
+        <p className="mt-2.5 tablet:mt-0 tablet:inline">
+          <IntroWords
+            text={INTRO_COPY.previousPlatform}
+            startDelay={INTRO_DELAYS.previousPlatform}
+          />{" "}
+          <IntroWords
+            text={INTRO_COPY.previousApple}
+            startDelay={INTRO_DELAYS.previousApple}
+          />
         </p>
       </div>
 
