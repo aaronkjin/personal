@@ -11,22 +11,54 @@ body {
   @apply bg-white text-black;
 }
 
-.gradient-banner {
+.ascii-background {
+  --wave-height: 98px;
   position: absolute;
+  inset: 0;
   pointer-events: none;
-  top: -120px;
-  height: 300px;
-  width: 100vw;
-  opacity: 0.4;
-  filter: blur(40px);
-  background: conic-gradient(
-    from 0deg,
-    rgba(124, 0, 255, 1),
-    rgba(88, 186, 239, 1),
-    rgba(230, 226, 168, 1),
-    rgba(230, 168, 218, 1),
-    rgba(124, 0, 255, 1)
+  background:
+    linear-gradient(transparent 36%, white 100%)
+      top / 100% 280px no-repeat,
+    radial-gradient(ellipse 34% 190px at 50% -65px, #c9b4ff, transparent),
+    linear-gradient(105deg, #f5dcef 30%, #f5e5ea 44%, #e4ebed 55%, #bde1f8 72%)
+      top / 100% 280px no-repeat;
+}
+
+/* Fixed-size glyphs keep their spacing as the gradient follows the page.
+   The sparse rows appear once at the top, then the dense field tiles. */
+.ascii-background::before,
+.ascii-background::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  background: linear-gradient(
+    to right,
+    #c3a5eb,
+    #d29bf0 10%,
+    #e6a8da 18%,
+    #e6bec8 26%,
+    #e6d2b9 34%,
+    #ebe1a0 42%,
+    #ebe696 52%,
+    #d2e68c 60%,
+    #b4e1a0 68%,
+    #96d7be 76%,
+    #8ccdd7 84%,
+    #96c3dc
   );
+  opacity: 0.52;
+}
+
+.ascii-background::before {
+  top: 20px;
+  height: var(--wave-height);
+  mask: url("/ascii-waves.png") center top / 1800px auto repeat-x;
+}
+
+.ascii-background::after {
+  top: calc(20px + var(--wave-height));
+  bottom: 0;
+  mask: url("/ascii-field.png") center top / 1800px auto repeat;
 }
 
 @keyframes colorCycle {
@@ -103,31 +135,6 @@ body {
 
 .scramble-word {
   cursor: default;
-}
-
-.ascii-art-background {
-  position: absolute;
-  top: 20px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100vw;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 1;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-}
-
-.ascii-art-canvas {
-  display: block;
-}
-
-@media (max-width: 480px) {
-  .ascii-art-background {
-    top: 10px;
-  }
 }
 
 @media (max-width: 768px) {
