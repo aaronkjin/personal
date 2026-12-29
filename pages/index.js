@@ -182,7 +182,7 @@ const ProjectItem = ({ project }) => (
           GitHub <ExternalLinkIcon />
         </a>
       </div>
-      <p className="text-sm tablet:text-base text-gray-500">
+      <p className="text-sm tablet:text-[clamp(0.875rem,1.75vw,1rem)] tablet:leading-6 tablet:tracking-[-0.015em] laptop:tracking-normal text-gray-500">
         <TextScramble {...DESCRIPTION_SCRAMBLE_PROPS}>
           {project.description}
         </TextScramble>
@@ -192,7 +192,7 @@ const ProjectItem = ({ project }) => (
 );
 
 const IntroSection = () => (
-  <div className="w-full mx-auto px-0 tablet:px-8 tablet:max-w-6xl">
+  <div className="w-full">
     <div className="mt-24 p-2">
       <FadeIn delay={50}>
         <h1 className="font-baskerville font-medium text-3xl tablet:text-4xl p-1 tablet:p-2 w-full">
@@ -269,8 +269,11 @@ const IntroSection = () => (
   </div>
 );
 
+const midpoint = Math.ceil(PROJECTS.length / 2);
+const PROJECT_COLUMNS = [PROJECTS.slice(0, midpoint), PROJECTS.slice(midpoint)];
+
 const ProjectsSection = () => (
-  <div className="mt-8 mb-16 w-full mx-auto tablet:px-8 tablet:max-w-6xl">
+  <div className="mt-8 mb-16 w-full">
     <FadeIn delay={PROJECTS_FADE_DELAY_MS}>
       <div>
         <div className="w-full p-2">
@@ -280,9 +283,14 @@ const ProjectsSection = () => (
           <div className="flex-grow border-b border-black mt-2"></div>
         </div>
 
-        <div className="p-2 grid grid-cols-1 gap-4 tablet:grid-cols-2 tablet:grid-rows-4 tablet:grid-flow-col tablet:gap-x-8 tablet:gap-y-4">
-          {PROJECTS.map((project) => (
-            <ProjectItem key={project.name} project={project} />
+        <div className="p-2 flex flex-col gap-4 tablet:flex-row tablet:flex-wrap tablet:gap-x-6 laptop:gap-x-8">
+          {/* Wrap whole columns if the reader's font needs more room. */}
+          {PROJECT_COLUMNS.map((column, index) => (
+            <div key={index} className="flex flex-col gap-4 tablet:flex-[1_1_max-content]">
+              {column.map((project) => (
+                <ProjectItem key={project.name} project={project} />
+              ))}
+            </div>
           ))}
         </div>
       </div>
