@@ -1,15 +1,9 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useMemo, useRef } from "react";
 
-const GLITCH = "abcdefghijklmnopqrstuvwxyz!?:;@#$%&";
+const GLITCH = "abcdefghjknopqrsuvxyz!?#$";
+const NARROW_GLITCH = "ijltf!:;";
 const WORD_PATTERN = /(\s+|[^\s]+)/g;
 const SCRAMBLE_REQUEST_EVENT = "text-scramble-request";
-const SCRAMBLE_TRIGGER_COOLDOWN_MS = 650;
 const TOUCH_TAP_MOVE_TOLERANCE_PX = 10;
 const RANDOM_SCRAMBLE_MIN_DELAY_MS = 1000;
 const RANDOM_SCRAMBLE_MAX_DELAY_MS = 4000;
@@ -18,9 +12,7 @@ const RANDOM_SCRAMBLE_SELECTOR = "[data-scramble-random-word]";
 let randomScrambleTimerId = null;
 let randomScrambleSubscriptionCount = 0;
 
-const randomChar = () => GLITCH[(Math.random() * GLITCH.length) | 0];
-const getSettledChars = (text) =>
-  Array.from(text, (ch) => ({ ch, scrambling: false }));
+const randomChar = (pool) => pool[Math.floor(Math.random() * pool.length)];
 const canHoverScramble = () =>
   typeof window !== "undefined" &&
   window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -194,7 +186,6 @@ const splitWords = (text) => text.match(WORD_PATTERN) || [];
 
 const ScramblePiece = ({
   text,
-  triggerKey,
   duration,
   mobileDuration,
   onMouseEnter,
@@ -206,113 +197,65 @@ const ScramblePiece = ({
   enableRandomScramble = false,
 }) => {
   const pieceRef = useRef(null);
-  const lastLocalTriggerRef = useRef(0);
-  const [localTriggerKey, setLocalTriggerKey] = useState(0);
-  const [displayChars, setDisplayChars] = useState(() => getSettledChars(text));
-
-  const triggerLocalScramble = useCallback(() => {
-    if (document.hidden || !text.trim()) {
-      return;
-    }
-
-    const now = performance.now();
-
-    if (now - lastLocalTriggerRef.current < SCRAMBLE_TRIGGER_COOLDOWN_MS) {
-      return;
-    }
-
-    lastLocalTriggerRef.current = now;
-    setLocalTriggerKey((key) => key + 1);
-  }, [text]);
-
-  useEffect(() => {
-    setDisplayChars(getSettledChars(text));
-  }, [text]);
 
   useEffect(() => {
     const element = pieceRef.current;
-
-    if (!element) {
-      return undefined;
-    }
-
-    element.addEventListener(SCRAMBLE_REQUEST_EVENT, triggerLocalScramble);
-    return () =>
-      element.removeEventListener(SCRAMBLE_REQUEST_EVENT, triggerLocalScramble);
-  }, [triggerLocalScramble]);
-
-  useEffect(() => {
-    if (document.hidden || (!triggerKey && !localTriggerKey) || !text.trim()) {
-      return;
-    }
-
-    let rafId = null;
-    let startTime = null;
-    let lastTick = 0;
-    const chars = text.split("");
-    const actualDuration = getScrambleDuration(duration, mobileDuration);
-    const perChar = actualDuration / Math.max(1, chars.length);
+    const letters = Array.from(element.querySelectorAll(".scramble-letter"));
+    const pools = Array.from(text, (ch) =>
+      /[ilIjtfr.,!':;]/.test(ch) ? NARROW_GLITCH : GLITCH,
+    );
+    let frame = null;
 
     const settle = () => {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+        frame = null;
       }
-      setDisplayChars(getSettledChars(text));
-    };
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        settle();
+      document.removeEventListener("visibilitychange", settle);
+      for (const letter of letters) {
+        letter.removeAttribute("data-char");
       }
     };
-    const animate = (timestamp) => {
-      if (document.hidden) {
-        settle();
-        return;
-      }
-      if (startTime === null) {
-        startTime = timestamp;
-      }
 
-      if (timestamp - lastTick < 33) {
-        rafId = requestAnimationFrame(animate);
+    const start = () => {
+      if (document.hidden || frame !== null || !text.trim()) {
         return;
       }
 
-      lastTick = timestamp;
-      const elapsed = timestamp - startTime;
-      const revealedCount = Math.min(chars.length, (elapsed / perChar) | 0);
+      const started = performance.now();
+      const revealDuration = getScrambleDuration(duration, mobileDuration);
+      let revealed = 0;
 
-      setDisplayChars(
-        chars.map((ch, index) => {
-          const isSpace = ch === " ";
-          const revealed = index < revealedCount || isSpace;
+      // Only the visual overlay changes. The original letters hold their widths.
+      const animate = (now) => {
+        const progress = (now - started) / revealDuration;
+        if (document.hidden || progress >= 1) {
+          settle();
+          return;
+        }
 
-          return {
-            ch: revealed ? ch : randomChar(),
-            scrambling: !revealed && !isSpace,
-          };
-        }),
-      );
+        const count = Math.floor(progress * letters.length);
+        while (revealed < count) {
+          letters[revealed++].removeAttribute("data-char");
+        }
+        for (let i = revealed; i < letters.length; i++) {
+          if (letters[i].textContent !== " ") {
+            letters[i].dataset.char = randomChar(pools[i]);
+          }
+        }
+        frame = requestAnimationFrame(animate);
+      };
 
-      if (revealedCount < chars.length) {
-        rafId = requestAnimationFrame(animate);
-        return;
-      }
-
-      setDisplayChars(getSettledChars(text));
+      document.addEventListener("visibilitychange", settle);
+      animate(started);
     };
 
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    rafId = requestAnimationFrame(animate);
-
+    element.addEventListener(SCRAMBLE_REQUEST_EVENT, start);
     return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-      }
+      element.removeEventListener(SCRAMBLE_REQUEST_EVENT, start);
+      settle();
     };
-  }, [duration, localTriggerKey, mobileDuration, text, triggerKey]);
+  }, [duration, mobileDuration, text]);
 
   return (
     <span
@@ -322,6 +265,7 @@ const ScramblePiece = ({
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       aria-label={text}
+      data-scramble-piece=""
       data-scramble-word={isWord ? "" : undefined}
       data-scramble-brush-word={enableTouchBrush ? "" : undefined}
       data-scramble-random-word={enableRandomScramble ? "" : undefined}
@@ -330,11 +274,11 @@ const ScramblePiece = ({
         {text}
       </span>
       <span className="scramble-animated" aria-hidden="true">
-        {displayChars.map(({ ch, scrambling }, index) => (
+        {Array.from(text, (ch, index) => (
           <span
             key={index}
-            className={`scramble-letter ${scrambling ? "scramble-char" : ""}`}
-            style={{ animationDelay: `${-index * 0.05}s` }}
+            className="scramble-letter"
+            style={{ "--scramble-delay": `${-index * 0.05}s` }}
           >
             {ch}
           </span>
@@ -361,49 +305,21 @@ const TextScramble = ({
   const rootRef = useRef(null);
   const fullTouchStartRef = useRef(null);
   const wordTouchStartRef = useRef(null);
-  const lastTouchTriggerRef = useRef(0);
   const parts = useMemo(() => flattenChildren(children), [children]);
   const isRandomScrambleEnabled =
     allowRandomScramble && (rescrambleOnHover || scrambleOnWordHover);
-  const [triggerKey, setTriggerKey] = useState(0);
-  const [wordTriggerKeys, setWordTriggerKeys] = useState({});
 
   const triggerFullScramble = useCallback(() => {
-    if (document.hidden) {
-      return;
-    }
-    setTriggerKey((key) => key + 1);
+    rootRef.current
+      ?.querySelectorAll("[data-scramble-piece]")
+      .forEach(dispatchScrambleRequest);
   }, []);
 
-  const triggerWordScramble = useCallback((key) => {
-    if (document.hidden || !canHoverScramble()) {
-      return;
+  const triggerWordScramble = useCallback((event) => {
+    if (canHoverScramble()) {
+      dispatchScrambleRequest(event.currentTarget);
     }
-
-    setWordTriggerKeys((keys) => ({
-      ...keys,
-      [key]: (keys[key] || 0) + 1,
-    }));
   }, []);
-
-  const triggerTouchScramble = useCallback(() => {
-    const now = performance.now();
-
-    if (now - lastTouchTriggerRef.current < SCRAMBLE_TRIGGER_COOLDOWN_MS) {
-      return;
-    }
-
-    lastTouchTriggerRef.current = now;
-
-    if (scrambleOnWordHover) {
-      rootRef.current
-        ?.querySelectorAll("[data-scramble-word]")
-        .forEach(dispatchScrambleRequest);
-      return;
-    }
-
-    triggerFullScramble();
-  }, [scrambleOnWordHover, triggerFullScramble]);
 
   useEffect(() => {
     if (!scrambleOnMount) {
@@ -459,9 +375,9 @@ const TextScramble = ({
         return;
       }
 
-      triggerTouchScramble();
+      triggerFullScramble();
     },
-    [rescrambleOnTouch, triggerTouchScramble],
+    [rescrambleOnTouch, triggerFullScramble],
   );
 
   const handleWordPointerDown = useCallback(
@@ -548,14 +464,13 @@ const TextScramble = ({
               <ScramblePiece
                 key={key}
                 text={word}
-                triggerKey={wordTriggerKeys[key] || 0}
                 duration={revealDuration}
                 mobileDuration={mobileRevealDuration}
                 className="scramble-piece scramble-word"
                 isWord
                 enableTouchBrush={scrambleOnWordTouchMove}
                 enableRandomScramble={isRandomScrambleEnabled}
-                onMouseEnter={() => triggerWordScramble(key)}
+                onMouseEnter={triggerWordScramble}
                 onPointerDown={
                   scrambleOnWordTouch ? handleWordPointerDown : undefined
                 }
@@ -571,7 +486,6 @@ const TextScramble = ({
           <ScramblePiece
             key={partIndex}
             text={part.text}
-            triggerKey={triggerKey}
             duration={revealDuration}
             mobileDuration={mobileRevealDuration}
             className="scramble-piece"

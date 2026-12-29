@@ -27,24 +27,28 @@ const INTRO_WORD_MOBILE_OFFSET = "0.12rem";
 const INTRO_WORD_SCRAMBLE_DURATION_MS = 540;
 
 const DEFAULT_SCRAMBLE_DURATION_MS = 450;
+const MOBILE_SCRAMBLE_DURATION_MS = 360;
 const NAME_REVEAL_DURATION_MS = 900;
 const NAME_MOBILE_REVEAL_DURATION_MS = 420;
 const PROJECTS_FADE_DELAY_MS = 200;
 
 const TITLE_SCRAMBLE_PROPS = {
   revealDuration: DEFAULT_SCRAMBLE_DURATION_MS,
+  mobileRevealDuration: MOBILE_SCRAMBLE_DURATION_MS,
   rescrambleOnHover: true,
   rescrambleOnTouch: true,
 };
 
 const DESCRIPTION_SCRAMBLE_PROPS = {
   revealDuration: DEFAULT_SCRAMBLE_DURATION_MS,
+  mobileRevealDuration: MOBILE_SCRAMBLE_DURATION_MS,
   scrambleOnWordHover: true,
   rescrambleOnTouch: true,
 };
 
 const INTRO_WORD_SCRAMBLE_PROPS = {
   revealDuration: INTRO_WORD_SCRAMBLE_DURATION_MS,
+  mobileRevealDuration: MOBILE_SCRAMBLE_DURATION_MS,
   scrambleOnWordHover: true,
   scrambleOnWordTouch: true,
   scrambleOnWordTouchMove: true,
